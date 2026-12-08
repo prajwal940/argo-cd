@@ -152,7 +152,7 @@ metadata:
     alb.ingress.kubernetes.io/actions.allow-app1-09: '{"type":"forward","forwardConfig":{"targetGroups":[{"serviceName":"app1-svc","servicePort":80}]}}'
 
     # ---------- Source IP conditions (3 IPs per rule) ----------
-    alb.ingress.kubernetes.io/conditions.allow-app1-01: '[{"field":"source-ip","sourceIPConfig":{"values":["223.191.72.77/32","117.186.83.95/32","118.63.193.21/32"]}}]'
+    alb.ingress.kubernetes.io/conditions.allow-app1-01: '[{"field":"source-ip","sourceIPConfig":{"values":["49.249.107.38/32","117.186.83.95/32","118.63.193.21/32"]}}]'
     alb.ingress.kubernetes.io/conditions.allow-app1-02: '[{"field":"source-ip","sourceIPConfig":{"values":["142.150.185.148/32","151.142.3.195/32","164.57.12.190/32"]}}]'
     alb.ingress.kubernetes.io/conditions.allow-app1-03: '[{"field":"source-ip","sourceIPConfig":{"values":["168.255.202.227/32","17.108.161.55/32","175.36.87.137/32"]}}]'
     alb.ingress.kubernetes.io/conditions.allow-app1-04: '[{"field":"source-ip","sourceIPConfig":{"values":["187.125.83.119/32","189.52.44.152/32","196.172.52.24/32"]}}]'
