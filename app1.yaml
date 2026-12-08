@@ -1,0 +1,216 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: app1
+---
+# ---------- APP1 ----------
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app1-html
+  namespace: app1
+data:
+  index.html: |
+    <h1>Hello from APP1</h1>
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app1
+  namespace: app1
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: app1
+  template:
+    metadata:
+      labels:
+        app: app1
+    spec:
+      containers:
+        - name: nginx
+          image: public.ecr.aws/nginx/nginx:stable
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: 250m
+              memory: 512Mi
+          volumeMounts:
+            - name: html
+              mountPath: /usr/share/nginx/html
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+      volumes:
+        - name: html
+          configMap:
+            name: app1-html
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: app1-svc
+  namespace: app1
+spec:
+  type: ClusterIP
+  selector:
+    app: app1
+  ports:
+    - port: 80
+      targetPort: 80
+---
+# ---------- APP2 (also in namespace app1) ----------
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app2-html
+  namespace: app1
+data:
+  index.html: |
+    <h1>Hello from APP2</h1>
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app2
+  namespace: app1
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: app2
+  template:
+    metadata:
+      labels:
+        app: app2
+    spec:
+      containers:
+        - name: nginx
+          image: public.ecr.aws/nginx/nginx:stable
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: 250m
+              memory: 512Mi
+          volumeMounts:
+            - name: html
+              mountPath: /usr/share/nginx/html
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+      volumes:
+        - name: html
+          configMap:
+            name: app2-html
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: app2-svc
+  namespace: app1
+spec:
+  type: ClusterIP
+  selector:
+    app: app2
+  ports:
+    - port: 80
+      targetPort: 80
+---
+# ---------- SINGLE INGRESS = ONE ALB, TWO HOSTS ----------
+#
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: apps-ingress
+  namespace: app1
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80}]'
+    alb.ingress.kubernetes.io/healthcheck-path: /
+
+    # ---------- Forward actions (all send traffic to app1-svc) ----------
+    alb.ingress.kubernetes.io/actions.allow-app1-01: '{"type":"forward","forwardConfig":{"targetGroups":[{"serviceName":"app1-svc","servicePort":80}]}}'
+    alb.ingress.kubernetes.io/actions.allow-app1-02: '{"type":"forward","forwardConfig":{"targetGroups":[{"serviceName":"app1-svc","servicePort":80}]}}'
+    alb.ingress.kubernetes.io/actions.allow-app1-03: '{"type":"forward","forwardConfig":{"targetGroups":[{"serviceName":"app1-svc","servicePort":80}]}}'
+    alb.ingress.kubernetes.io/actions.allow-app1-04: '{"type":"forward","forwardConfig":{"targetGroups":[{"serviceName":"app1-svc","servicePort":80}]}}'
+    alb.ingress.kubernetes.io/actions.allow-app1-05: '{"type":"forward","forwardConfig":{"targetGroups":[{"serviceName":"app1-svc","servicePort":80}]}}'
+    alb.ingress.kubernetes.io/actions.allow-app1-06: '{"type":"forward","forwardConfig":{"targetGroups":[{"serviceName":"app1-svc","servicePort":80}]}}'
+    alb.ingress.kubernetes.io/actions.allow-app1-07: '{"type":"forward","forwardConfig":{"targetGroups":[{"serviceName":"app1-svc","servicePort":80}]}}'
+    alb.ingress.kubernetes.io/actions.allow-app1-08: '{"type":"forward","forwardConfig":{"targetGroups":[{"serviceName":"app1-svc","servicePort":80}]}}'
+    alb.ingress.kubernetes.io/actions.allow-app1-09: '{"type":"forward","forwardConfig":{"targetGroups":[{"serviceName":"app1-svc","servicePort":80}]}}'
+
+    # ---------- Source IP conditions (3 IPs per rule) ----------
+    alb.ingress.kubernetes.io/conditions.allow-app1-01: '[{"field":"source-ip","sourceIPConfig":{"values":["223.191.72.77/32","117.186.83.95/32","118.63.193.21/32"]}}]'
+    alb.ingress.kubernetes.io/conditions.allow-app1-02: '[{"field":"source-ip","sourceIPConfig":{"values":["142.150.185.148/32","151.142.3.195/32","164.57.12.190/32"]}}]'
+    alb.ingress.kubernetes.io/conditions.allow-app1-03: '[{"field":"source-ip","sourceIPConfig":{"values":["168.255.202.227/32","17.108.161.55/32","175.36.87.137/32"]}}]'
+    alb.ingress.kubernetes.io/conditions.allow-app1-04: '[{"field":"source-ip","sourceIPConfig":{"values":["187.125.83.119/32","189.52.44.152/32","196.172.52.24/32"]}}]'
+    alb.ingress.kubernetes.io/conditions.allow-app1-05: '[{"field":"source-ip","sourceIPConfig":{"values":["207.81.216.88/32","50.35.23.170/32","51.214.112.115/32"]}}]'
+    alb.ingress.kubernetes.io/conditions.allow-app1-06: '[{"field":"source-ip","sourceIPConfig":{"values":["56.119.13.144/32","59.148.40.219/32","60.51.194.72/32"]}}]'
+    alb.ingress.kubernetes.io/conditions.allow-app1-07: '[{"field":"source-ip","sourceIPConfig":{"values":["71.125.114.36/32","72.79.110.246/32","84.28.117.211/32"]}}]'
+    alb.ingress.kubernetes.io/conditions.allow-app1-08: '[{"field":"source-ip","sourceIPConfig":{"values":["89.135.22.187/32","9.161.205.69/32","91.107.136.180/32"]}}]'
+    alb.ingress.kubernetes.io/conditions.allow-app1-09: '[{"field":"source-ip","sourceIPConfig":{"values":["98.138.112.176/32","98.49.183.217/32"]}}]'
+
+    # ---------- Deny everyone else on app1 ----------
+    alb.ingress.kubernetes.io/actions.deny-app1: '{"type":"fixed-response","fixedResponseConfig":{"contentType":"text/plain","statusCode":"403","messageBody":"Forbidden"}}'
+spec:
+  ingressClassName: alb
+  rules:
+    # ===== app1: allow rules first =====
+    - host: app1.example.com
+      http:
+        paths:
+          - {path: /, pathType: Prefix, backend: {service: {name: allow-app1-01, port: {name: use-annotation}}}}
+    - host: app1.example.com
+      http:
+        paths:
+          - {path: /, pathType: Prefix, backend: {service: {name: allow-app1-02, port: {name: use-annotation}}}}
+    - host: app1.example.com
+      http:
+        paths:
+          - {path: /, pathType: Prefix, backend: {service: {name: allow-app1-03, port: {name: use-annotation}}}}
+    - host: app1.example.com
+      http:
+        paths:
+          - {path: /, pathType: Prefix, backend: {service: {name: allow-app1-04, port: {name: use-annotation}}}}
+    - host: app1.example.com
+      http:
+        paths:
+          - {path: /, pathType: Prefix, backend: {service: {name: allow-app1-05, port: {name: use-annotation}}}}
+    - host: app1.example.com
+      http:
+        paths:
+          - {path: /, pathType: Prefix, backend: {service: {name: allow-app1-06, port: {name: use-annotation}}}}
+    - host: app1.example.com
+      http:
+        paths:
+          - {path: /, pathType: Prefix, backend: {service: {name: allow-app1-07, port: {name: use-annotation}}}}
+    - host: app1.example.com
+      http:
+        paths:
+          - {path: /, pathType: Prefix, backend: {service: {name: allow-app1-08, port: {name: use-annotation}}}}
+    - host: app1.example.com
+      http:
+        paths:
+          - {path: /, pathType: Prefix, backend: {service: {name: allow-app1-09, port: {name: use-annotation}}}}
+    # ===== app1: deny rule LAST =====
+    - host: app1.example.com
+      http:
+        paths:
+          - {path: /, pathType: Prefix, backend: {service: {name: deny-app1, port: {name: use-annotation}}}}
+    # ===== app2: open to the internet =====
+    - host: app2.example.com
+      http:
+        paths:
+          - {path: /, pathType: Prefix, backend: {service: {name: app2-svc, port: {number: 80}}}}
