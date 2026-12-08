@@ -11,7 +11,7 @@ metadata:
   namespace: app1
 data:
   index.html: |
-    <h1>Hello from APP1 welcome to my channel like and subbb </h1>
+    <h1>Hello from APP1 welcome to my channel like and follow tulsi</h1>
 ---
 apiVersion: apps/v1
 kind: Deployment
