@@ -19,7 +19,7 @@ metadata:
   name: app1
   namespace: app1
 spec:
-  replicas: 2
+  ##replicas: 2
   selector:
     matchLabels:
       app: app1
@@ -81,7 +81,7 @@ metadata:
   name: app2
   namespace: app1
 spec:
-  replicas: 2
+  ##replicas: 2
   selector:
     matchLabels:
       app: app2
